@@ -19,6 +19,8 @@ MAX_PHOTOS = 5
 
 FRAMES_DIR = Path("/data/frames")
 FRAMES_DIR.mkdir(parents=True, exist_ok=True)
+# Файл-прапорець паузи: лежить у volume, тож переживає перезапуск контейнера
+PAUSE_FLAG = Path("/data/paused")
 
 recognizer: FaceRecognizer | None = None
 
@@ -99,11 +101,34 @@ def process_frame(data: bytes) -> dict:
 
 @app.post("/api/frame", dependencies=[Depends(require_device)])
 async def receive_frame(request: Request):
+    if PAUSE_FLAG.exists():
+        return {"status": "paused"}
+
     data = await request.body()
     if not data.startswith(b"\xff\xd8"):
         raise HTTPException(status_code=400, detail="Not a JPEG")
     # Розпізнавання блокує CPU, тож виносимо його з event loop
     return await run_in_threadpool(process_frame, data)
+
+
+# ---------- Керування камерою ----------
+
+@app.get("/api/device", dependencies=[Depends(require_device)])
+def device_state():
+    # Камера опитує цей ендпоінт, поки стоїть на паузі
+    return {"paused": PAUSE_FLAG.exists()}
+
+
+@app.post("/api/device/pause", dependencies=[Depends(require_admin)])
+def pause_device():
+    PAUSE_FLAG.touch()
+    return {"paused": True}
+
+
+@app.post("/api/device/resume", dependencies=[Depends(require_admin)])
+def resume_device():
+    PAUSE_FLAG.unlink(missing_ok=True)
+    return {"paused": False}
 
 
 # ---------- Користувачі ----------

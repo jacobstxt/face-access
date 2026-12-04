@@ -6,6 +6,9 @@
 #include "secrets.h"
 
 const uint32_t CAPTURE_INTERVAL_MS = 5000;  // пауза між кадрами
+const uint32_t PAUSE_POLL_MS = 30000;       // як часто питати сервер, чи знято паузу
+
+bool paused = false;  // сервер поставив камеру на паузу
 
 bool initCamera() {
   camera_config_t config;
@@ -84,11 +87,35 @@ bool sendFrame() {
   http.addHeader("X-Device-Key", DEVICE_KEY);
 
   int code = http.POST(fb->buf, fb->len);
-  Serial.printf("Frame %u bytes -> HTTP %d\n", (unsigned)fb->len, code);
-
-  http.end();
   esp_camera_fb_return(fb);  // обов'язково повернути буфер
+
+  String body = code > 0 ? http.getString() : "";
+  Serial.printf("Frame -> HTTP %d %s\n", code, body.c_str());
+  http.end();
+
+  if (code == 200 && body.indexOf("\"status\":\"paused\"") >= 0) {
+    paused = true;
+    Serial.println("Paused by server");
+  }
   return code == 200;
+}
+
+// Питає сервер, чи камера досі на паузі (GET /api/device)
+void checkPaused() {
+  String url = SERVER_URL;
+  url.replace("/api/frame", "/api/device");
+
+  HTTPClient http;
+  http.setTimeout(8000);
+  http.begin(url);
+  http.addHeader("X-Device-Key", DEVICE_KEY);
+
+  int code = http.GET();
+  if (code == 200 && http.getString().indexOf("\"paused\":false") >= 0) {
+    paused = false;
+    Serial.println("Resumed by server");
+  }
+  http.end();
 }
 
 void setup() {
@@ -107,6 +134,13 @@ void loop() {
     Serial.println("WiFi lost, reconnecting...");
     connectWiFi();
   }
+
+  if (paused) {
+    delay(PAUSE_POLL_MS);
+    checkPaused();
+    return;
+  }
+
   sendFrame();
   delay(CAPTURE_INTERVAL_MS);
 }

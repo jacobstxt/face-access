@@ -45,6 +45,9 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
 | `GET` | `/api/people` | `X-Admin-Key` | List people |
 | `DELETE` | `/api/people/{id}` | `X-Admin-Key` | Delete a person |
 | `GET` | `/api/events?limit=50` | `X-Admin-Key` | Access log |
+| `POST` | `/api/device/pause` | `X-Admin-Key` | Pause the camera (frames are ignored) |
+| `POST` | `/api/device/resume` | `X-Admin-Key` | Resume the camera |
+| `GET` | `/api/device` | `X-Device-Key` | Pause state, polled by the camera while paused |
 
 Enrollment example:
 ```sh
@@ -63,7 +66,7 @@ curl -X POST http://localhost:8000/api/people -H "X-Admin-Key: <ADMIN_KEY>" \
    #define SERVER_URL    "http://<server-ip>:8000/api/frame"
    #define DEVICE_KEY    "..."   // same as in .env
    ```
-3. Flash. The camera sends a frame every 5 s.
+3. Flash. The camera sends a frame every 5 s. While paused by the server, it stops sending frames and checks every 30 s whether it has been resumed.
 
 ## How recognition works
 
