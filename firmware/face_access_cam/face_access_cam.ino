@@ -7,6 +7,14 @@
 
 const uint32_t CAPTURE_INTERVAL_MS = 5000;  // пауза між кадрами
 const uint32_t PAUSE_POLL_MS = 30000;       // як часто питати сервер, чи знято паузу
+const uint32_t WIFI_TIMEOUT_MS = 20000;     // не підключились за цей час -> перезавантаження
+const int SEND_ATTEMPTS = 3;                // спроб відправити кадр при збої мережі
+
+// Індикатор доступу: червоний LED на звороті AI-Thinker, вмикається LOW.
+// Пізніше сюди можна під'єднати реле замка.
+const int ACCESS_LED_PIN = 33;
+const bool ACCESS_LED_ON = LOW;
+const uint32_t GRANTED_MS = 3000;  // скільки світиться при дозволі
 
 bool paused = false;  // сервер поставив камеру на паузу
 
@@ -65,12 +73,41 @@ void connectWiFi() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   WiFi.setSleep(false);
   Serial.print("WiFi connecting");
+  uint32_t start = millis();
   while (WiFi.status() != WL_CONNECTED) {
+    if (millis() - start > WIFI_TIMEOUT_MS) {
+      Serial.println("\nWiFi timeout, restarting");
+      ESP.restart();
+    }
     delay(500);
     Serial.print(".");
   }
-  Serial.print("\nWiFi connected, IP: ");
-  Serial.println(WiFi.localIP());
+  // RSSI: вище -67 dBm добре, нижче -75 dBm погано
+  Serial.printf("\nWiFi connected, IP: %s, RSSI: %d dBm\n",
+                WiFi.localIP().toString().c_str(), WiFi.RSSI());
+}
+
+void setAccessLed(bool on) {
+  digitalWrite(ACCESS_LED_PIN, on ? ACCESS_LED_ON : !ACCESS_LED_ON);
+}
+
+// Доступ дозволено: LED горить GRANTED_MS
+void signalGranted() {
+  Serial.println("ACCESS GRANTED");
+  setAccessLed(true);
+  delay(GRANTED_MS);
+  setAccessLed(false);
+}
+
+// Доступ заборонено: три короткі блимання
+void signalDenied() {
+  Serial.println("ACCESS DENIED");
+  for (int i = 0; i < 3; i++) {
+    setAccessLed(true);
+    delay(150);
+    setAccessLed(false);
+    delay(150);
+  }
 }
 
 bool sendFrame() {
@@ -80,22 +117,37 @@ bool sendFrame() {
     return false;
   }
 
-  HTTPClient http;
-  http.setTimeout(8000);
-  http.begin(SERVER_URL);
-  http.addHeader("Content-Type", "image/jpeg");
-  http.addHeader("X-Device-Key", DEVICE_KEY);
+  int code = 0;
+  String body;
+  // Від'ємний код = збій мережі (обрив передачі, тайм-аут): пробуємо ще раз
+  for (int attempt = 1; attempt <= SEND_ATTEMPTS; attempt++) {
+    HTTPClient http;
+    http.setTimeout(8000);
+    http.begin(SERVER_URL);
+    http.addHeader("Content-Type", "image/jpeg");
+    http.addHeader("X-Device-Key", DEVICE_KEY);
 
-  int code = http.POST(fb->buf, fb->len);
+    code = http.POST(fb->buf, fb->len);
+    body = code > 0 ? http.getString() : "";
+    http.end();
+
+    if (code > 0) break;
+    Serial.printf("Frame %u bytes -> HTTP %d (%s), RSSI %d dBm, attempt %d/%d\n",
+                  (unsigned)fb->len, code, HTTPClient::errorToString(code).c_str(),
+                  WiFi.RSSI(), attempt, SEND_ATTEMPTS);
+  }
   esp_camera_fb_return(fb);  // обов'язково повернути буфер
 
-  String body = code > 0 ? http.getString() : "";
   Serial.printf("Frame -> HTTP %d %s\n", code, body.c_str());
-  http.end();
 
   if (code == 200 && body.indexOf("\"status\":\"paused\"") >= 0) {
     paused = true;
     Serial.println("Paused by server");
+  }
+  if (code == 200 && body.indexOf("\"status\":\"granted\"") >= 0) {
+    signalGranted();
+  } else if (code == 200 && body.indexOf("\"status\":\"denied\"") >= 0) {
+    signalDenied();
   }
   return code == 200;
 }
@@ -121,6 +173,12 @@ void checkPaused() {
 void setup() {
   Serial.begin(115200);
   Serial.println();
+  // 9 = ESP_RST_BROWNOUT: перезавантаження через просідання живлення
+  esp_reset_reason_t reason = esp_reset_reason();
+  Serial.printf("Reset reason: %d%s\n", reason, reason == ESP_RST_BROWNOUT ? " (BROWNOUT)" : "");
+
+  pinMode(ACCESS_LED_PIN, OUTPUT);
+  setAccessLed(false);
 
   if (!initCamera()) {
     delay(3000);
