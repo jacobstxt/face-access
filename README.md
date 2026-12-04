@@ -10,7 +10,10 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
 
 | Path | Description |
 |------|-------------|
-| `backend/app/main.py` | FastAPI: frame intake, person enrollment, access log |
+| `backend/app/main.py` | FastAPI app: startup (DB, model) and router registration |
+| `backend/app/routers/` | Endpoints: `frames`, `people`, `events`, `device` |
+| `backend/app/config.py` | Settings from environment variables |
+| `backend/app/deps.py` | Shared dependencies: API key checks, recognizer |
 | `backend/app/recognition.py` | Face detection (SCRFD) and embeddings (ArcFace R50, 512-d) |
 | `backend/app/db.py` | SQLAlchemy models: `people`, `face_embeddings`, `access_events` |
 | `firmware/face_access_cam/` | ESP32-CAM firmware (AI-Thinker) |
