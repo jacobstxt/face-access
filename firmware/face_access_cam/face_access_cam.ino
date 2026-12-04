@@ -51,7 +51,9 @@ bool initCamera() {
   }
 
   sensor_t *s = esp_camera_sensor_get();
-  s->set_framesize(s, FRAMESIZE_VGA);   // робоча роздільність 640x480
+  s->set_framesize(s, FRAMESIZE_VGA);  
+  s->set_vflip(s, 1);                   // плата змонтована догори дриґом:
+  s->set_hmirror(s, 1);                 // поворот на 180° = vflip + hmirror
   return true;
 }
 

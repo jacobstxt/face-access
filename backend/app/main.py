@@ -108,7 +108,7 @@ async def receive_frame(request: Request):
 
 # ---------- Користувачі ----------
 
-def create_person(name: str, blobs: list[bytes]) -> dict:
+def extract_embeddings(blobs: list[bytes]) -> list[list[float]]:
     embeddings = []
     for i, data in enumerate(blobs, start=1):
         img = recognizer.decode(data)
@@ -121,6 +121,11 @@ def create_person(name: str, blobs: list[bytes]) -> dict:
                 detail=f"Photo {i}: expected exactly one face, found {len(faces)}",
             )
         embeddings.append(faces[0].normed_embedding.tolist())
+    return embeddings
+
+
+def create_person(name: str, blobs: list[bytes]) -> dict:
+    embeddings = extract_embeddings(blobs)
 
     # Зберігаємо лише ембединги, самі фото не зберігаються
     with SessionLocal() as db:
@@ -130,16 +135,43 @@ def create_person(name: str, blobs: list[bytes]) -> dict:
         return {"id": person.id, "name": person.name, "embeddings": len(embeddings)}
 
 
-@app.post("/api/people", dependencies=[Depends(require_admin)])
-async def register_person(
-    name: str = Form(...),
-    # format: binary, щоб Swagger UI показував вибір файлів для масиву
-    photos: list[UploadFile] = File(..., json_schema_extra={"items": {"type": "string", "format": "binary"}}),
-):
+def add_embeddings(person_id: int, blobs: list[bytes]) -> dict:
+    with SessionLocal() as db:
+        person = db.get(Person, person_id)
+        if person is None:
+            raise HTTPException(status_code=404, detail="Person not found")
+
+        embeddings = extract_embeddings(blobs)
+        person.embeddings.extend(FaceEmbedding(embedding=e) for e in embeddings)
+        db.commit()
+        return {
+            "id": person.id,
+            "name": person.name,
+            "added": len(embeddings),
+            "embeddings": len(person.embeddings),
+        }
+
+
+# format: binary, щоб Swagger UI показував вибір файлів для масиву
+PhotosField = File(..., json_schema_extra={"items": {"type": "string", "format": "binary"}})
+
+
+async def read_photos(photos: list[UploadFile]) -> list[bytes]:
     if not 1 <= len(photos) <= MAX_PHOTOS:
         raise HTTPException(status_code=400, detail=f"Upload 1-{MAX_PHOTOS} photos")
-    blobs = [await p.read() for p in photos]
+    return [await p.read() for p in photos]
+
+
+@app.post("/api/people", dependencies=[Depends(require_admin)])
+async def register_person(name: str = Form(...), photos: list[UploadFile] = PhotosField):
+    blobs = await read_photos(photos)
     return await run_in_threadpool(create_person, name.strip(), blobs)
+
+
+@app.post("/api/people/{person_id}/photos", dependencies=[Depends(require_admin)])
+async def add_photos(person_id: int, photos: list[UploadFile] = PhotosField):
+    blobs = await read_photos(photos)
+    return await run_in_threadpool(add_embeddings, person_id, blobs)
 
 
 @app.get("/api/people", dependencies=[Depends(require_admin)])

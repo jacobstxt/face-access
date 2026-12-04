@@ -41,6 +41,7 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
 | `GET` | `/health` | — | Service and model status |
 | `POST` | `/api/frame` | `X-Device-Key` | JPEG frame → `granted` / `denied` / `no_face` |
 | `POST` | `/api/people` | `X-Admin-Key` | Enroll: `name` + 1–5 photos (one face each) |
+| `POST` | `/api/people/{id}/photos` | `X-Admin-Key` | Add 1–5 more photos to an existing person |
 | `GET` | `/api/people` | `X-Admin-Key` | List people |
 | `DELETE` | `/api/people/{id}` | `X-Admin-Key` | Delete a person |
 | `GET` | `/api/events?limit=50` | `X-Admin-Key` | Access log |
