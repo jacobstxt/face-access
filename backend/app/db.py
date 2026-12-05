@@ -1,11 +1,15 @@
 import os
 from datetime import datetime, timezone
+from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import DateTime, ForeignKey, String, create_engine, text
+from sqlalchemy import DateTime, ForeignKey, String, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 EMBEDDING_DIM = 512
+ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
 
 DATABASE_URL = os.environ["DATABASE_URL"].replace("postgresql://", "postgresql+psycopg://", 1)
 
@@ -66,6 +70,6 @@ class Admin(Base):
 
 
 def init_db() -> None:
-    with engine.begin() as conn:
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    Base.metadata.create_all(engine)
+    cfg = Config(str(ALEMBIC_INI))
+    cfg.attributes["skip_logging"] = True
+    command.upgrade(cfg, "head")

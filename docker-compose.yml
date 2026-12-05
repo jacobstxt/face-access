@@ -21,6 +21,8 @@ services:
       - ./data:/data
       - ./models:/root/.insightface
       - ./backend/app:/code/app
+      - ./backend/alembic:/code/alembic
+      - ./backend/alembic.ini:/code/alembic.ini
     ports:
       - "8000:8000"
     depends_on:

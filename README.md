@@ -18,6 +18,7 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
 | `backend/app/create_admin.py` | CLI to create an admin or reset a password |
 | `backend/app/recognition.py` | Face detection (SCRFD) and embeddings (ArcFace R50, 512-d) |
 | `backend/app/db.py` | SQLAlchemy models: `people`, `face_embeddings`, `access_events`, `admins` |
+| `backend/alembic/` | Database migrations (Alembic) |
 | `firmware/face_access_cam/` | ESP32-CAM firmware (AI-Thinker) |
 | `docker-compose.yml` | `db` (pgvector) and `backend` services |
 
@@ -37,12 +38,25 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
    ```sh
    docker compose up -d --build
    ```
-   On first start the model (~300 MB) is downloaded to `./models`.
+   On first start the model (~300 MB) is downloaded to `./models`, and database migrations are applied automatically.
 3. Create an admin (prompts for a password; run again to change it):
    ```sh
    docker compose exec backend python -m app.create_admin <username>
    ```
 4. API docs: http://localhost:8000/docs
+
+## Database migrations
+
+The backend runs `alembic upgrade head` on startup. To change the schema:
+
+1. Edit the models in `backend/app/db.py`.
+2. Generate a migration and review it in `backend/alembic/versions/`:
+   ```sh
+   docker compose exec backend alembic revision --autogenerate -m "describe change"
+   ```
+3. Restart the backend (or run `docker compose exec backend alembic upgrade head`).
+
+Other useful commands: `alembic current`, `alembic history`, `alembic downgrade -1`.
 
 ## API
 
