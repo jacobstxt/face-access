@@ -39,11 +39,35 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
    docker compose up -d --build
    ```
    On first start the model (~300 MB) is downloaded to `./models`, and database migrations are applied automatically.
-3. Create an admin (prompts for a password; run again to change it):
-   ```sh
-   docker compose exec backend python -m app.create_admin <username>
-   ```
+3. Create an admin — see [Admin accounts](#admin-accounts).
 4. API docs: http://localhost:8000/docs
+
+## Admin accounts
+
+There are no admins after a fresh install, so create one before using the admin endpoints.
+
+> **Note:** run these commands from the repo root with the containers up (`docker compose up -d`). They execute inside the `backend` container, which has the dependencies and database access. Running `python -m app.create_admin` with your local Python fails with `ModuleNotFoundError` and cannot reach the database.
+
+**Create an admin.** The command asks for the password twice (8 characters minimum, 72 bytes maximum):
+```sh
+docker compose exec backend python -m app.create_admin admin
+```
+Passwords are stored as bcrypt hashes in the `admins` table.
+
+**Change a password.** Run the same command with an existing username; it updates the password:
+```sh
+docker compose exec backend python -m app.create_admin admin
+```
+
+**Log in.**
+- Swagger (http://localhost:8000/docs): call `POST /api/auth/login` with `{"username": "admin", "password": "..."}`. The browser keeps the session cookie for 12 h and sends it with later requests. Use `POST /api/auth/logout` to end the session.
+- curl: log in with `-c cookies.txt` and pass `-b cookies.txt` to later calls (see the example in [API](#api)).
+
+**List or delete admins.** There is no CLI for this yet; use SQL. Deleting an admin also invalidates their active sessions.
+```sh
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, username, created_at FROM admins"'
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM admins WHERE username = '\''admin'\''"'
+```
 
 ## Database migrations
 
