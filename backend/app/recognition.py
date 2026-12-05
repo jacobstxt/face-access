@@ -5,7 +5,6 @@ from insightface.app import FaceAnalysis
 
 class FaceRecognizer:
     def __init__(self, model_name: str = "buffalo_l", det_size: tuple[int, int] = (640, 640)):
-        # Завантажуємо лише детекцію та розпізнавання (без віку/статі/landmarks 3D)
         self.app = FaceAnalysis(
             name=model_name,
             providers=["CPUExecutionProvider"],

@@ -11,11 +11,13 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
 | Path | Description |
 |------|-------------|
 | `backend/app/main.py` | FastAPI app: startup (DB, model) and router registration |
-| `backend/app/routers/` | Endpoints: `frames`, `people`, `events`, `device` |
+| `backend/app/routers/` | Endpoints: `auth`, `frames`, `people`, `events`, `device` |
 | `backend/app/config.py` | Settings from environment variables |
-| `backend/app/deps.py` | Shared dependencies: API key checks, recognizer |
+| `backend/app/deps.py` | Shared dependencies: device key, admin session, recognizer |
+| `backend/app/security.py` | Password hashing (bcrypt) |
+| `backend/app/create_admin.py` | CLI to create an admin or reset a password |
 | `backend/app/recognition.py` | Face detection (SCRFD) and embeddings (ArcFace R50, 512-d) |
-| `backend/app/db.py` | SQLAlchemy models: `people`, `face_embeddings`, `access_events` |
+| `backend/app/db.py` | SQLAlchemy models: `people`, `face_embeddings`, `access_events`, `admins` |
 | `firmware/face_access_cam/` | ESP32-CAM firmware (AI-Thinker) |
 | `docker-compose.yml` | `db` (pgvector) and `backend` services |
 
@@ -27,34 +29,46 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
    POSTGRES_PASSWORD=change-me
    POSTGRES_DB=face_access
    DEVICE_KEY=change-me      # camera key
-   ADMIN_KEY=change-me       # admin key
+   SESSION_SECRET=change-me  # signs the admin session cookie
    MATCH_THRESHOLD=0.55      # max cosine distance for a match
    ```
+   Generate secrets with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 2. Start:
    ```sh
    docker compose up -d --build
    ```
    On first start the model (~300 MB) is downloaded to `./models`.
-3. API docs: http://localhost:8000/docs
+3. Create an admin (prompts for a password; run again to change it):
+   ```sh
+   docker compose exec backend python -m app.create_admin <username>
+   ```
+4. API docs: http://localhost:8000/docs
 
 ## API
 
-| Method | Path | Key | Description |
-|--------|------|-----|-------------|
+Admin endpoints require a session: `POST /api/auth/login` sets an HttpOnly cookie valid for 12 h. In Swagger, call login once and the browser sends the cookie with later requests.
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| `POST` | `/api/auth/login` | — | `{"username", "password"}` → sets the session cookie |
+| `POST` | `/api/auth/logout` | — | Clears the session |
+| `GET` | `/api/auth/me` | Admin | Current admin |
 | `GET` | `/health` | — | Service and model status |
 | `POST` | `/api/frame` | `X-Device-Key` | JPEG frame → `granted` / `denied` / `no_face` |
-| `POST` | `/api/people` | `X-Admin-Key` | Enroll: `name` + 1–5 photos (one face each) |
-| `POST` | `/api/people/{id}/photos` | `X-Admin-Key` | Add 1–5 more photos to an existing person |
-| `GET` | `/api/people` | `X-Admin-Key` | List people |
-| `DELETE` | `/api/people/{id}` | `X-Admin-Key` | Delete a person |
-| `GET` | `/api/events?limit=50` | `X-Admin-Key` | Access log |
-| `POST` | `/api/device/pause` | `X-Admin-Key` | Pause the camera (frames are ignored) |
-| `POST` | `/api/device/resume` | `X-Admin-Key` | Resume the camera |
+| `POST` | `/api/people` | Admin | Enroll: `name` + 1–5 photos (one face each) |
+| `POST` | `/api/people/{id}/photos` | Admin | Add 1–5 more photos to an existing person |
+| `GET` | `/api/people` | Admin | List people |
+| `DELETE` | `/api/people/{id}` | Admin | Delete a person |
+| `GET` | `/api/events?limit=50` | Admin | Access log |
+| `POST` | `/api/device/pause` | Admin | Pause the camera (frames are ignored) |
+| `POST` | `/api/device/resume` | Admin | Resume the camera |
 | `GET` | `/api/device` | `X-Device-Key` | Pause state, polled by the camera while paused |
 
-Enrollment example:
+Enrollment example (the cookie jar keeps the session between calls):
 ```sh
-curl -X POST http://localhost:8000/api/people -H "X-Admin-Key: <ADMIN_KEY>" \
+curl -c cookies.txt -X POST http://localhost:8000/api/auth/login \
+  -H "Content-Type: application/json" -d '{"username":"admin","password":"..."}'
+curl -b cookies.txt -X POST http://localhost:8000/api/people \
   -F "name=Maksym" -F "photos=@me1.jpg" -F "photos=@me2.jpg"
 ```
 

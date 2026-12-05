@@ -2,21 +2,25 @@ import secrets
 
 from fastapi import Header, HTTPException, Request
 
-from .config import ADMIN_KEY, DEVICE_KEY
+from .config import DEVICE_KEY
+from .db import Admin, SessionLocal
 from .recognition import FaceRecognizer
 
 
-def _check(value: str, expected: bytes) -> None:
-    if not secrets.compare_digest(value.encode("utf-8"), expected):
+def require_device(x_device_key: str = Header(...)) -> None:
+    if not secrets.compare_digest(x_device_key.encode("utf-8"), DEVICE_KEY):
         raise HTTPException(status_code=401, detail="Invalid key")
 
 
-def require_device(x_device_key: str = Header(...)) -> None:
-    _check(x_device_key, DEVICE_KEY)
-
-
-def require_admin(x_admin_key: str = Header(...)) -> None:
-    _check(x_admin_key, ADMIN_KEY)
+def require_admin(request: Request) -> Admin:
+    # admin_id кладе в сесійну cookie POST /api/auth/login
+    admin_id = request.session.get("admin_id")
+    if admin_id is not None:
+        with SessionLocal() as db:
+            admin = db.get(Admin, admin_id)
+        if admin is not None:  # адміна могли видалити, поки сесія ще жива
+            return admin
+    raise HTTPException(status_code=401, detail="Not authenticated")
 
 
 def get_recognizer(request: Request) -> FaceRecognizer:
