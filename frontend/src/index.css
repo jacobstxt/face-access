@@ -510,3 +510,14 @@ select {
 .viewer figcaption button {
   margin-left: auto;
 }
+
+.page-size {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+}
+
+.page-size select {
+  padding: 0.3rem 0.5rem;
+}

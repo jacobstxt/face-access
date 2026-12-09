@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router'
 import { listEvents, listPeople, type AccessEvent, type EventFilters, type Person } from '../api'
 import FrameViewer, { FrameThumb } from '../components/FrameViewer'
 
-const PAGE_SIZE = 25
+const PAGE_SIZES = [10, 25, 50, 100]
+const DEFAULT_PAGE_SIZE = 25
 const REFRESH_MS = 10_000
 
 function dayStart(date: string, addDays = 0): string {
@@ -28,6 +29,8 @@ function filtersFrom(params: URLSearchParams): EventFilters {
 export default function Events() {
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page')) || 1)
+  const sizeParam = Number(params.get('size'))
+  const pageSize = PAGE_SIZES.includes(sizeParam) ? sizeParam : DEFAULT_PAGE_SIZE
   const query = params.toString()
 
   const [data, setData] = useState<{ total: number; items: AccessEvent[] } | null>(null)
@@ -43,7 +46,7 @@ export default function Events() {
   useEffect(() => {
     let cancelled = false
     const filters = filtersFrom(new URLSearchParams(query))
-    listEvents(filters, PAGE_SIZE, (page - 1) * PAGE_SIZE)
+    listEvents(filters, pageSize, (page - 1) * pageSize)
       .then((d) => {
         if (cancelled) return
         setData(d)
@@ -53,7 +56,7 @@ export default function Events() {
     return () => {
       cancelled = true
     }
-  }, [query, page, tick])
+  }, [query, page, pageSize, tick])
 
   useEffect(() => {
     if (page !== 1) return
@@ -71,7 +74,14 @@ export default function Events() {
     setParams(next)
   }
 
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
+  function resetFilters() {
+    const next = new URLSearchParams()
+    const size = params.get('size')
+    if (size) next.set('size', size)
+    setParams(next)
+  }
+
+  const pages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1
   const hasFilters = ['result', 'person', 'from', 'to'].some((k) => params.has(k))
 
   return (
@@ -110,7 +120,7 @@ export default function Events() {
           <input type="date" value={params.get('to') ?? ''} onChange={(e) => setParam('to', e.target.value)} />
         </label>
         {hasFilters && (
-          <button className="filters-reset" onClick={() => setParams(new URLSearchParams())}>
+          <button className="filters-reset" onClick={resetFilters}>
             Reset
           </button>
         )}
@@ -165,8 +175,21 @@ export default function Events() {
 
           <div className="pager">
             <span className="muted">
-              {(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + data.items.length} of {data.total}
+              {(page - 1) * pageSize + 1}–{(page - 1) * pageSize + data.items.length} of {data.total}
             </span>
+            <label className="page-size">
+              Rows per page
+              <select
+                value={pageSize}
+                onChange={(e) => setParam('size', e.target.value === String(DEFAULT_PAGE_SIZE) ? '' : e.target.value)}
+              >
+                {PAGE_SIZES.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button onClick={() => setParam('page', String(page - 1))} disabled={page <= 1}>
               Previous
             </button>
