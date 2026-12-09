@@ -25,7 +25,11 @@ export default function Login() {
       await login(username, password)
       navigate(from, { replace: true })
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 401 ? 'Invalid username or password' : String(err))
+      if (err instanceof ApiError) {
+        setError(err.status === 401 ? 'Invalid username or password' : err.message)
+      } else {
+        setError(String(err))
+      }
     } finally {
       setBusy(false)
     }

@@ -82,6 +82,8 @@ docker compose exec backend python -m app.create_admin admin
 - Swagger (http://localhost:8000/docs): call `POST /api/auth/login` with `{"username": "admin", "password": "..."}`. The browser keeps the session cookie for 12 h and sends it with later requests. Use `POST /api/auth/logout` to end the session.
 - curl: log in with `-c cookies.txt` and pass `-b cookies.txt` to later calls (see the example in [API](#api)).
 
+**Failed logins are rate-limited.** After 5 failed attempts for one username, or 20 from one client address, within 5 minutes, `POST /api/auth/login` returns `429` with a `Retry-After` header until the oldest of those attempts is 5 minutes old. A successful login clears the username's counter. The counters live in the backend's memory and reset on restart. Behind nginx the client address comes from `X-Real-IP`; the per-username limit holds even if that header is forged on direct requests to `:8000`.
+
 **Manage admins in the web app.** The **Admins** page lists all admins and lets any signed-in admin:
 - add an admin (username without spaces, up to 50 characters; password 8 characters to 72 bytes);
 - change any admin's password; changing your own requires the current password;
@@ -108,7 +110,7 @@ Admin endpoints require a session: `POST /api/auth/login` sets an HttpOnly cooki
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `POST` | `/api/auth/login` | — | `{"username", "password"}` → sets the session cookie |
+| `POST` | `/api/auth/login` | — | `{"username", "password"}` → sets the session cookie; `429` after too many failed attempts (see below) |
 | `POST` | `/api/auth/logout` | — | Clears the session |
 | `GET` | `/api/auth/me` | Admin | Current admin |
 | `GET` | `/api/admins` | Admin | List admins |
