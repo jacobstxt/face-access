@@ -5,6 +5,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
+import People from './pages/People'
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(
@@ -15,6 +16,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/login" element={<Login />} />
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
+            <Route path="people" element={<People />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

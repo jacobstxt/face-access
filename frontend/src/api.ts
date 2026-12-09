@@ -43,3 +43,28 @@ async function errorMessage(res: Response): Promise<string> {
 export type Admin = { id: number; username: string }
 export type Health = { status: string; model_loaded: boolean }
 export type DeviceState = { paused: boolean }
+
+export const MAX_PHOTOS = 5
+
+export type Person = { id: number; name: string; created_at: string; embeddings: number }
+
+export function listPeople() {
+  return api<Person[]>('/api/people')
+}
+
+export function enrollPerson(name: string, photos: File[]) {
+  const body = new FormData()
+  body.append('name', name)
+  photos.forEach((p) => body.append('photos', p))
+  return api<{ id: number; name: string; embeddings: number }>('/api/people', { method: 'POST', body })
+}
+
+export function addPhotos(personId: number, photos: File[]) {
+  const body = new FormData()
+  photos.forEach((p) => body.append('photos', p))
+  return api<{ added: number; embeddings: number }>(`/api/people/${personId}/photos`, { method: 'POST', body })
+}
+
+export function deletePerson(personId: number) {
+  return api(`/api/people/${personId}`, { method: 'DELETE' })
+}
