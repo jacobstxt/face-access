@@ -4,6 +4,8 @@ Face-recognition access control: an ESP32-CAM sends frames to a server that iden
 
 ```
 ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──► PostgreSQL + pgvector
+                       ▲
+Browser ──► nginx (admin app, :8080) ──/api──┘
 ```
 
 ## Structure
@@ -19,11 +21,11 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
 | `backend/app/recognition.py` | Face detection (SCRFD) and embeddings (ArcFace R50, 512-d) |
 | `backend/app/db.py` | SQLAlchemy models: `people`, `face_embeddings`, `access_events`, `admins` |
 | `backend/alembic/` | Database migrations (Alembic) |
-| `frontend/` | Admin web app (Vite + React + TypeScript) |
+| `frontend/` | Admin web app (Vite + React + TypeScript); `Dockerfile` and `nginx.conf` serve the build |
 | `firmware/face_access_cam/` | ESP32-CAM firmware (AI-Thinker) |
-| `docker-compose.yml` | `db` (pgvector) and `backend` services |
+| `docker-compose.yml` | `db` (pgvector), `backend` and `frontend` (nginx) services |
 
-## Running the backend
+## Running
 
 1. Create `.env` in the repo root:
    ```env
@@ -39,13 +41,15 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
    ```sh
    docker compose up -d --build
    ```
-   On first start the model (~300 MB) is downloaded to `./models`, and database migrations are applied automatically.
+   This starts the database, the backend and the admin app. On first start the model (~300 MB) is downloaded to `./models`, and database migrations are applied automatically.
 3. Create an admin — see [Admin accounts](#admin-accounts).
-4. API docs: http://localhost:8000/docs
+4. Open the admin app at http://localhost:8080 and sign in. API docs: http://localhost:8000/docs
 
-## Running the frontend
+The `frontend` container is nginx: it serves the built app and proxies `/api` and `/health` to the backend, so the session cookie works on one origin. After changing frontend code, rebuild it with `docker compose up -d --build frontend`.
 
-Requires Node.js 20.19+ or 22.12+ and a running backend.
+## Frontend development
+
+For live reload while working on the frontend, run the Vite dev server instead of rebuilding the container. Requires Node.js 20.19+ or 22.12+ and a running backend.
 
 ```sh
 cd frontend
