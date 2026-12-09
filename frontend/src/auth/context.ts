@@ -3,6 +3,7 @@ import type { Admin } from '../api'
 
 export type AuthState = {
   admin: Admin | null | undefined
+  serverDown: boolean
   login: (username: string, password: string) => Promise<void>
   logout: () => Promise<void>
 }

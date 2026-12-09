@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { addPhotos, deletePerson, enrollPerson, listPeople, MAX_PHOTOS, type Person } from '../api'
 import PhotoPicker from '../components/PhotoPicker'
+import BackButton from '../components/BackButton'
 
 export default function People() {
   const [people, setPeople] = useState<Person[] | null>(null)
@@ -31,6 +32,7 @@ export default function People() {
 
   return (
     <>
+      <BackButton />
       <div className="page-header">
         <h1>People</h1>
         {!enrolling && (

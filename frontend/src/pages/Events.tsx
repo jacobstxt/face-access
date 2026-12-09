@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { listEvents, listPeople, type AccessEvent, type EventFilters, type Person } from '../api'
 import FrameViewer, { FrameThumb } from '../components/FrameViewer'
+import BackButton from '../components/BackButton'
 
 const PAGE_SIZES = [10, 25, 50, 100]
 const DEFAULT_PAGE_SIZE = 25
@@ -71,14 +72,14 @@ export default function Events() {
     if (value) next.set(key, value)
     else next.delete(key)
     if (key !== 'page') next.delete('page')
-    setParams(next)
+    setParams(next, { replace: true })
   }
 
   function resetFilters() {
     const next = new URLSearchParams()
     const size = params.get('size')
     if (size) next.set('size', size)
-    setParams(next)
+    setParams(next, { replace: true })
   }
 
   const pages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1
@@ -86,6 +87,7 @@ export default function Events() {
 
   return (
     <>
+      <BackButton />
       <div className="page-header">
         <h1>Access log</h1>
         {page === 1 && <span className="muted live">Auto-refresh every {REFRESH_MS / 1000} s</span>}

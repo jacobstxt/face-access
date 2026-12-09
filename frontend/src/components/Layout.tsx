@@ -2,10 +2,12 @@ import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/context'
 
 export default function Layout() {
-  const { admin, logout } = useAuth()
+  const { admin, serverDown, logout } = useAuth()
   const location = useLocation()
 
-  if (admin === undefined) return <p className="center muted">Loading…</p>
+  if (admin === undefined) {
+    return <p className="center muted">{serverDown ? 'Cannot reach the server. Retrying…' : 'Loading…'}</p>
+  }
   if (admin === null) return <Navigate to="/login" replace state={{ from: location.pathname }} />
 
   return (

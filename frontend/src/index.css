@@ -521,3 +521,77 @@ select {
 .page-size select {
   padding: 0.3rem 0.5rem;
 }
+
+.tile strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.dot.ok {
+  background: #16a34a;
+}
+
+.dot.warn {
+  background: #f59e0b;
+}
+
+.camera-tile button {
+  align-self: flex-start;
+  margin-top: 0.5rem;
+}
+
+.tile-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tile-link:hover {
+  border-color: var(--muted);
+}
+
+.text-ok {
+  color: #16a34a;
+}
+
+.text-bad {
+  color: var(--danger);
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 2rem 0 0.75rem;
+}
+
+.section-header a {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.section-header a:hover {
+  text-decoration: underline;
+}
+
+.back-button {
+  margin-bottom: 0.75rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  border-color: transparent;
+  background: transparent;
+}
+
+.back-button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border);
+}

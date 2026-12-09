@@ -98,3 +98,11 @@ export function listEvents(filters: EventFilters, limit: number, offset: number)
 export function eventFrameUrl(eventId: number) {
   return `/api/events/${eventId}/frame`
 }
+
+export function getDevice() {
+  return api<DeviceState>('/api/device')
+}
+
+export function setPaused(paused: boolean) {
+  return api<DeviceState>(paused ? '/api/device/pause' : '/api/device/resume', { method: 'POST' })
+}
