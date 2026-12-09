@@ -6,3 +6,4 @@ firmware/**/secrets.h
 models/
 CLAUDE.md
 .claude/
+coursework/
