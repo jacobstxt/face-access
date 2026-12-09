@@ -48,6 +48,36 @@ export const MAX_PHOTOS = 5
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 export const MAX_NAME_LEN = 100
 export const MAX_USERNAME_LEN = 50
+export const MIN_PASSWORD_LEN = 8
+export const MAX_PASSWORD_BYTES = 72
+
+export type AdminAccount = { id: number; username: string; created_at: string }
+
+export function listAdmins() {
+  return api<AdminAccount[]>('/api/admins')
+}
+
+export function createAdmin(username: string, password: string) {
+  return api<AdminAccount>('/api/admins', { method: 'POST', body: JSON.stringify({ username, password }) })
+}
+
+export function changeAdminPassword(adminId: number, password: string, currentPassword?: string) {
+  return api(`/api/admins/${adminId}/password`, {
+    method: 'PUT',
+    body: JSON.stringify({ password, current_password: currentPassword }),
+  })
+}
+
+export function deleteAdmin(adminId: number) {
+  return api(`/api/admins/${adminId}`, { method: 'DELETE' })
+}
+
+export function passwordProblem(password: string, repeat: string): string | null {
+  if (password.length < MIN_PASSWORD_LEN) return `Password must be at least ${MIN_PASSWORD_LEN} characters`
+  if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) return `Password must be at most ${MAX_PASSWORD_BYTES} bytes`
+  if (password !== repeat) return 'Passwords do not match'
+  return null
+}
 
 export type Person = { id: number; name: string; created_at: string; embeddings: number }
 

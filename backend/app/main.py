@@ -6,7 +6,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from .config import FRAMES_DIR, SESSION_MAX_AGE, SESSION_SECRET
 from .db import init_db
 from .recognition import FaceRecognizer
-from .routers import auth, device, events, frames, people
+from .routers import admins, auth, device, events, frames, people
 
 TAGS = [
     {"name": "auth", "description": "Admin login; the session is kept in an HttpOnly cookie"},
@@ -14,6 +14,7 @@ TAGS = [
     {"name": "people", "description": "Person enrollment (admin session)"},
     {"name": "events", "description": "Access log (admin session)"},
     {"name": "device", "description": "Camera pause control"},
+    {"name": "admins", "description": "Admin accounts (admin session)"},
     {"name": "system", "description": "Service status"},
 ]
 
@@ -42,6 +43,7 @@ app.include_router(frames.router)
 app.include_router(people.router)
 app.include_router(events.router)
 app.include_router(device.router)
+app.include_router(admins.router)
 
 
 @app.get("/health", tags=["system"])

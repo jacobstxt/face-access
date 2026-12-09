@@ -13,11 +13,11 @@ Browser ──► nginx (admin app, :8080) ──/api──┘
 | Path | Description |
 |------|-------------|
 | `backend/app/main.py` | FastAPI app: startup (DB, model) and router registration |
-| `backend/app/routers/` | Endpoints: `auth`, `frames`, `people`, `events`, `device` |
+| `backend/app/routers/` | Endpoints: `auth`, `frames`, `people`, `events`, `device`, `admins` |
 | `backend/app/config.py` | Settings from environment variables |
 | `backend/app/deps.py` | Shared dependencies: device key, admin session, recognizer |
 | `backend/app/security.py` | Password hashing (bcrypt) |
-| `backend/app/create_admin.py` | CLI to create an admin or reset a password |
+| `backend/app/create_admin.py` | CLI to create the first admin or reset a password |
 | `backend/app/recognition.py` | Face detection (SCRFD) and embeddings (ArcFace R50, 512-d) |
 | `backend/app/db.py` | SQLAlchemy models: `people`, `face_embeddings`, `access_events`, `admins` |
 | `backend/alembic/` | Database migrations (Alembic) |
@@ -63,7 +63,7 @@ Open http://localhost:5173 and sign in with an admin account. The dev server pro
 
 ## Admin accounts
 
-There are no admins after a fresh install, so create one before using the admin endpoints.
+There are no admins after a fresh install, so create the first one from the command line. After that, manage admins on the **Admins** page of the web app or through `/api/admins`.
 
 > **Note:** run these commands from the repo root with the containers up (`docker compose up -d`). They execute inside the `backend` container, which has the dependencies and database access. Running `python -m app.create_admin` with your local Python fails with `ModuleNotFoundError` and cannot reach the database.
 
@@ -82,11 +82,12 @@ docker compose exec backend python -m app.create_admin admin
 - Swagger (http://localhost:8000/docs): call `POST /api/auth/login` with `{"username": "admin", "password": "..."}`. The browser keeps the session cookie for 12 h and sends it with later requests. Use `POST /api/auth/logout` to end the session.
 - curl: log in with `-c cookies.txt` and pass `-b cookies.txt` to later calls (see the example in [API](#api)).
 
-**List or delete admins.** There is no CLI for this yet; use SQL. Deleting an admin also invalidates their active sessions.
-```sh
-docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, username, created_at FROM admins"'
-docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM admins WHERE username = '\''admin'\''"'
-```
+**Manage admins in the web app.** The **Admins** page lists all admins and lets any signed-in admin:
+- add an admin (username without spaces, up to 50 characters; password 8 characters to 72 bytes);
+- change any admin's password; changing your own requires the current password;
+- delete another admin, which also ends their active sessions. You cannot delete your own account, so at least one admin always remains.
+
+All admins have the same rights. Changing a password does not end sessions that are already signed in.
 
 ## Database migrations
 
@@ -110,6 +111,10 @@ Admin endpoints require a session: `POST /api/auth/login` sets an HttpOnly cooki
 | `POST` | `/api/auth/login` | — | `{"username", "password"}` → sets the session cookie |
 | `POST` | `/api/auth/logout` | — | Clears the session |
 | `GET` | `/api/auth/me` | Admin | Current admin |
+| `GET` | `/api/admins` | Admin | List admins |
+| `POST` | `/api/admins` | Admin | `{"username", "password"}` → create an admin; `409` if the username is taken |
+| `PUT` | `/api/admins/{id}/password` | Admin | `{"password", "current_password"}`; `current_password` is required only for your own account (`403` if wrong) |
+| `DELETE` | `/api/admins/{id}` | Admin | Delete another admin; `409` for your own account |
 | `GET` | `/health` | — | Service and model status |
 | `POST` | `/api/frame` | `X-Device-Key` | JPEG frame (up to 2 MB) → `granted` / `denied` / `no_face` |
 | `POST` | `/api/people` | Admin | Enroll: `name` (1–100 characters) + 1–5 photos (one face each, up to 10 MB each) |
