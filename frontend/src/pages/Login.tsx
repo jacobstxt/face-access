@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { ApiError } from '../api'
+import { ApiError, MAX_USERNAME_LEN } from '../api'
 import { useAuth } from '../auth/context'
 
 export default function Login() {
@@ -39,7 +39,7 @@ export default function Login() {
 
         <label>
           Username
-          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
+          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" maxLength={MAX_USERNAME_LEN} autoFocus required />
         </label>
         <label>
           Password

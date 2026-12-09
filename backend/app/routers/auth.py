@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from ..config import MAX_USERNAME_LEN
 from ..db import Admin, SessionLocal
 from ..deps import require_admin
 from ..security import verify_password
@@ -10,8 +11,8 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(min_length=1, max_length=MAX_USERNAME_LEN)
+    password: str = Field(min_length=1)
 
 
 @router.post("/login")

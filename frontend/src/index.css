@@ -619,3 +619,10 @@ select {
     animation-duration: 2s;
   }
 }
+
+.warnings {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--danger);
+  font-size: 0.85rem;
+}

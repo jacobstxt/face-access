@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import func, select
 from starlette.concurrency import run_in_threadpool
 
-from ..config import MAX_PHOTOS
+from ..config import MAX_NAME_LEN, MAX_PHOTO_BYTES, MAX_PHOTOS
 from ..db import FaceEmbedding, Person, SessionLocal
 from ..deps import get_recognizer, require_admin
 from ..recognition import FaceRecognizer
@@ -57,10 +57,30 @@ def add_embeddings(recognizer: FaceRecognizer, person_id: int, blobs: list[bytes
         }
 
 
+def clean_name(name: str) -> str:
+    name = " ".join(name.split())
+    if not name:
+        raise HTTPException(status_code=422, detail="Name must not be empty")
+    if len(name) > MAX_NAME_LEN:
+        raise HTTPException(status_code=422, detail=f"Name must be at most {MAX_NAME_LEN} characters")
+    return name
+
+
 async def read_photos(photos: list[UploadFile]) -> list[bytes]:
     if not 1 <= len(photos) <= MAX_PHOTOS:
         raise HTTPException(status_code=400, detail=f"Upload 1-{MAX_PHOTOS} photos")
-    return [await p.read() for p in photos]
+    blobs = []
+    for i, photo in enumerate(photos, start=1):
+        data = await photo.read(MAX_PHOTO_BYTES + 1)
+        if not data:
+            raise HTTPException(status_code=400, detail=f"Photo {i}: file is empty")
+        if len(data) > MAX_PHOTO_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Photo {i}: file is larger than {MAX_PHOTO_BYTES // (1024 * 1024)} MB",
+            )
+        blobs.append(data)
+    return blobs
 
 
 @router.get("")
@@ -81,8 +101,9 @@ async def register_person(
     photos: list[UploadFile] = PhotosField,
     recognizer: FaceRecognizer = Depends(get_recognizer),
 ):
+    name = clean_name(name)
     blobs = await read_photos(photos)
-    return await run_in_threadpool(create_person, recognizer, name.strip(), blobs)
+    return await run_in_threadpool(create_person, recognizer, name, blobs)
 
 
 @router.post("/{person_id}/photos")

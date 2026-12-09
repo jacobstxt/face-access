@@ -45,6 +45,9 @@ export type Health = { status: string; model_loaded: boolean }
 export type DeviceState = { paused: boolean }
 
 export const MAX_PHOTOS = 5
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024
+export const MAX_NAME_LEN = 100
+export const MAX_USERNAME_LEN = 50
 
 export type Person = { id: number; name: string; created_at: string; embeddings: number }
 

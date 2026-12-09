@@ -15,6 +15,12 @@ function dayStart(date: string, addDays = 0): string {
   return d.toISOString()
 }
 
+function isRangeInvalid(params: URLSearchParams): boolean {
+  const from = params.get('from')
+  const to = params.get('to')
+  return Boolean(from && to && from > to)
+}
+
 function filtersFrom(params: URLSearchParams): EventFilters {
   const result = params.get('result')
   const person = params.get('person')
@@ -34,6 +40,7 @@ export default function Events() {
   const sizeParam = Number(params.get('size'))
   const pageSize = PAGE_SIZES.includes(sizeParam) ? sizeParam : DEFAULT_PAGE_SIZE
   const query = params.toString()
+  const rangeInvalid = isRangeInvalid(params)
 
   const [data, setData] = useState<{ total: number; items: AccessEvent[] } | null>(null)
   const [people, setPeople] = useState<Person[]>([])
@@ -47,7 +54,9 @@ export default function Events() {
 
   useEffect(() => {
     let cancelled = false
-    const filters = filtersFrom(new URLSearchParams(query))
+    const current = new URLSearchParams(query)
+    if (isRangeInvalid(current)) return
+    const filters = filtersFrom(current)
     listEvents(filters, pageSize, (page - 1) * pageSize)
       .then((d) => {
         if (cancelled) return
@@ -116,11 +125,21 @@ export default function Events() {
         </label>
         <label>
           From
-          <input type="date" value={params.get('from') ?? ''} onChange={(e) => setParam('from', e.target.value)} />
+          <input
+            type="date"
+            value={params.get('from') ?? ''}
+            max={params.get('to') ?? undefined}
+            onChange={(e) => setParam('from', e.target.value)}
+          />
         </label>
         <label>
           To
-          <input type="date" value={params.get('to') ?? ''} onChange={(e) => setParam('to', e.target.value)} />
+          <input
+            type="date"
+            value={params.get('to') ?? ''}
+            min={params.get('from') ?? undefined}
+            onChange={(e) => setParam('to', e.target.value)}
+          />
         </label>
         {hasFilters && (
           <button className="filters-reset" onClick={resetFilters}>
@@ -129,9 +148,13 @@ export default function Events() {
         )}
       </div>
 
-      {error && <p className="error" role="alert">{error}</p>}
+      {rangeInvalid ? (
+        <p className="error" role="alert">The “From” date must not be later than the “To” date.</p>
+      ) : (
+        error && <p className="error" role="alert">{error}</p>
+      )}
 
-      {data === null ? (
+      {rangeInvalid ? null : data === null ? (
         <Loader />
       ) : data.items.length === 0 ? (
         <div className="card empty">

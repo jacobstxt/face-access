@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
-from ..config import FRAMES_DIR, MATCH_THRESHOLD, MIN_DET_SCORE, PAUSE_FLAG
+from ..config import FRAMES_DIR, MATCH_THRESHOLD, MAX_FRAME_BYTES, MIN_DET_SCORE, PAUSE_FLAG
 from ..db import AccessEvent, FaceEmbedding, Person, SessionLocal
 from ..deps import get_recognizer, require_device
 from ..recognition import FaceRecognizer
@@ -55,12 +55,25 @@ def process_frame(recognizer: FaceRecognizer, data: bytes) -> dict:
     }
 
 
+async def read_body(request: Request, limit: int) -> bytes:
+    too_large = HTTPException(status_code=413, detail=f"Frame is larger than {limit // (1024 * 1024)} MB")
+    if int(request.headers.get("content-length") or 0) > limit:
+        raise too_large
+    chunks, size = [], 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise too_large
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 @router.post("/frame")
 async def receive_frame(request: Request, recognizer: FaceRecognizer = Depends(get_recognizer)):
     if PAUSE_FLAG.exists():
         return {"status": "paused"}
 
-    data = await request.body()
+    data = await read_body(request, MAX_FRAME_BYTES)
     if not data.startswith(b"\xff\xd8"):
         raise HTTPException(status_code=400, detail="Not a JPEG")
     # Розпізнавання блокує CPU, тож виносимо його з event loop

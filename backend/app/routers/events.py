@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -11,6 +11,12 @@ from ..deps import require_admin
 router = APIRouter(prefix="/api/events", tags=["events"], dependencies=[Depends(require_admin)])
 
 
+def as_utc(dt: datetime | None) -> datetime | None:
+    if dt is not None and dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 @router.get("")
 def list_events(
     limit: int = Query(50, ge=1, le=500),
@@ -20,6 +26,10 @@ def list_events(
     since: datetime | None = None,
     until: datetime | None = None,
 ):
+    since, until = as_utc(since), as_utc(until)
+    if since is not None and until is not None and since >= until:
+        raise HTTPException(status_code=422, detail="'since' must be earlier than 'until'")
+
     filters = []
     if granted is not None:
         filters.append(AccessEvent.granted == granted)

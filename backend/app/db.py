@@ -8,6 +8,8 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import DateTime, ForeignKey, String, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
+from .config import MAX_NAME_LEN, MAX_USERNAME_LEN
+
 EMBEDDING_DIM = 512
 ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
 
@@ -29,7 +31,7 @@ class Person(Base):
     __tablename__ = "people"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(100))
+    name: Mapped[str] = mapped_column(String(MAX_NAME_LEN))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     embeddings: Mapped[list["FaceEmbedding"]] = relationship(
@@ -64,7 +66,7 @@ class Admin(Base):
     __tablename__ = "admins"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(String(50), unique=True)
+    username: Mapped[str] = mapped_column(String(MAX_USERNAME_LEN), unique=True)
     password_hash: Mapped[str] = mapped_column(String(100))  # bcrypt, не сам пароль
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

@@ -63,7 +63,7 @@ There are no admins after a fresh install, so create one before using the admin 
 
 > **Note:** run these commands from the repo root with the containers up (`docker compose up -d`). They execute inside the `backend` container, which has the dependencies and database access. Running `python -m app.create_admin` with your local Python fails with `ModuleNotFoundError` and cannot reach the database.
 
-**Create an admin.** The command asks for the password twice (8 characters minimum, 72 bytes maximum):
+**Create an admin.** The username can be up to 50 characters. The command asks for the password twice (8 characters minimum, 72 bytes maximum):
 ```sh
 docker compose exec backend python -m app.create_admin admin
 ```
@@ -107,9 +107,9 @@ Admin endpoints require a session: `POST /api/auth/login` sets an HttpOnly cooki
 | `POST` | `/api/auth/logout` | — | Clears the session |
 | `GET` | `/api/auth/me` | Admin | Current admin |
 | `GET` | `/health` | — | Service and model status |
-| `POST` | `/api/frame` | `X-Device-Key` | JPEG frame → `granted` / `denied` / `no_face` |
-| `POST` | `/api/people` | Admin | Enroll: `name` + 1–5 photos (one face each) |
-| `POST` | `/api/people/{id}/photos` | Admin | Add 1–5 more photos to an existing person |
+| `POST` | `/api/frame` | `X-Device-Key` | JPEG frame (up to 2 MB) → `granted` / `denied` / `no_face` |
+| `POST` | `/api/people` | Admin | Enroll: `name` (1–100 characters) + 1–5 photos (one face each, up to 10 MB each) |
+| `POST` | `/api/people/{id}/photos` | Admin | Add 1–5 more photos (up to 10 MB each) to an existing person |
 | `GET` | `/api/people` | Admin | List people |
 | `DELETE` | `/api/people/{id}` | Admin | Delete a person |
 | `GET` | `/api/events` | Admin | Access log, newest first → `{"total", "items"}` (filters below) |
@@ -126,7 +126,7 @@ Admin endpoints require a session: `POST /api/auth/login` sets an HttpOnly cooki
 | `offset` | Number of events to skip (default 0) |
 | `granted` | `true` or `false` |
 | `person_id` | Events of one person |
-| `since`, `until` | ISO 8601 time range, e.g. `2026-12-01T00:00:00Z`; `until` is exclusive |
+| `since`, `until` | ISO 8601 time range, e.g. `2026-12-01T00:00:00Z`; `until` is exclusive and must be later than `since`. Times without a timezone are treated as UTC |
 
 Enrollment example (the cookie jar keeps the session between calls):
 ```sh

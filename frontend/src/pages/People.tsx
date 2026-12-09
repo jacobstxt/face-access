@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { addPhotos, deletePerson, enrollPerson, listPeople, MAX_PHOTOS, type Person } from '../api'
+import { addPhotos, deletePerson, enrollPerson, listPeople, MAX_NAME_LEN, MAX_PHOTOS, type Person } from '../api'
 import PhotoPicker from '../components/PhotoPicker'
 import Loader from '../components/Loader'
 import BackButton from '../components/BackButton'
@@ -124,7 +124,7 @@ function EnrollForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => 
       <h2>New person</h2>
       <label>
         Name
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required autoFocus disabled={busy} />
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME_LEN} required autoFocus disabled={busy} />
       </label>
       <div className="field">
         <span>Photos</span>
