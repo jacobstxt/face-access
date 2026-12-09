@@ -4,3 +4,4 @@ __pycache__/
 test.jpg
 firmware/**/secrets.h
 models/
+CLAUDE.md
