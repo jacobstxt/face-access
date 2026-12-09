@@ -19,6 +19,7 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
 | `backend/app/recognition.py` | Face detection (SCRFD) and embeddings (ArcFace R50, 512-d) |
 | `backend/app/db.py` | SQLAlchemy models: `people`, `face_embeddings`, `access_events`, `admins` |
 | `backend/alembic/` | Database migrations (Alembic) |
+| `frontend/` | Admin web app (Vite + React + TypeScript) |
 | `firmware/face_access_cam/` | ESP32-CAM firmware (AI-Thinker) |
 | `docker-compose.yml` | `db` (pgvector) and `backend` services |
 
@@ -41,6 +42,20 @@ ESP32-CAM ──JPEG──► FastAPI ──► InsightFace (buffalo_l) ──�
    On first start the model (~300 MB) is downloaded to `./models`, and database migrations are applied automatically.
 3. Create an admin — see [Admin accounts](#admin-accounts).
 4. API docs: http://localhost:8000/docs
+
+## Running the frontend
+
+Requires Node.js 20.19+ or 22.12+ and a running backend.
+
+```sh
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 and sign in with an admin account. The dev server proxies `/api` and `/health` to `http://localhost:8000`, so the session cookie works without CORS. To point it at another backend, set `BACKEND_URL` before `npm run dev`.
+
+`npm run build` type-checks and writes a static build to `frontend/dist/`; `npm run lint` runs oxlint.
 
 ## Admin accounts
 
