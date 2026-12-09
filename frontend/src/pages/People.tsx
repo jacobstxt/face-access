@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { addPhotos, deletePerson, enrollPerson, listPeople, MAX_PHOTOS, type Person } from '../api'
 import PhotoPicker from '../components/PhotoPicker'
+import Loader from '../components/Loader'
 import BackButton from '../components/BackButton'
 
 export default function People() {
@@ -55,7 +56,7 @@ export default function People() {
       {error && <p className="error" role="alert">{error}</p>}
 
       {people === null ? (
-        <p className="muted">Loading…</p>
+        <Loader />
       ) : people.length === 0 ? (
         <div className="card empty">
           <p>No one is enrolled yet.</p>

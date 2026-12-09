@@ -11,6 +11,7 @@ import {
   type Health,
 } from '../api'
 import FrameViewer, { FrameThumb } from '../components/FrameViewer'
+import Loader from '../components/Loader'
 
 const REFRESH_MS = 10_000
 const RECENT = 8
@@ -88,75 +89,79 @@ export default function Dashboard() {
 
       {error && <p className="error" role="alert">{error}</p>}
 
-      <div className="tiles">
-        <div className="card tile">
-          <span className="muted">Server</span>
-          <strong>
-            <span className={`dot ${health?.model_loaded ? 'ok' : 'warn'}`} />
-            {health ? (health.model_loaded ? 'Ready' : 'Model loading') : '—'}
-          </strong>
-        </div>
-
-        <div className="card tile camera-tile">
-          <span className="muted">Camera</span>
-          <strong>
-            <span className={`dot ${device?.paused ? 'warn' : 'ok'}`} />
-            {device ? (device.paused ? 'Paused' : 'Active') : '—'}
-          </strong>
-          {device && (
-            <button className={device.paused ? 'primary' : ''} onClick={toggleCamera} disabled={switching}>
-              {switching ? '…' : device.paused ? 'Resume' : 'Pause'}
-            </button>
-          )}
-          {device?.paused && <small className="muted">Frames are ignored. The camera checks every 30 s whether it was resumed.</small>}
-        </div>
-
-        <Link to="/people" className="card tile tile-link">
-          <span className="muted">Enrolled people</span>
-          <strong>{stats?.people ?? '—'}</strong>
-        </Link>
-
-        <Link to={`/events?from=${localDate()}`} className="card tile tile-link">
-          <span className="muted">Attempts today</span>
-          <strong>{stats?.total ?? '—'}</strong>
-          {stats && stats.total > 0 && (
-            <small>
-              <span className="text-ok">{stats.granted} granted</span> · <span className="text-bad">{stats.denied} denied</span>
-            </small>
-          )}
-        </Link>
-      </div>
-
-      <div className="section-header">
-        <h2>Recent events</h2>
-        <Link to="/events">Open access log →</Link>
-      </div>
-
-      {recent === null ? (
-        <p className="muted">Loading…</p>
-      ) : recent.length === 0 ? (
-        <div className="card empty">
-          <p>No events yet.</p>
-        </div>
+      {recent === null && !error ? (
+        <Loader />
       ) : (
-        <div className="card table-card">
-          <table>
-            <tbody>
-              {recent.map((e) => (
-                <tr key={e.id}>
-                  <td className="frame-cell">
-                    <FrameThumb event={e} onOpen={() => setViewing(e)} />
-                  </td>
-                  <td>{new Date(e.time).toLocaleString()}</td>
-                  <td>{e.person ?? <span className="muted">{e.granted ? 'Deleted person' : 'Unknown'}</span>}</td>
-                  <td>
-                    <span className={`badge ${e.granted ? 'ok' : 'bad'}`}>{e.granted ? 'Granted' : 'Denied'}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="tiles">
+            <div className="card tile">
+              <span className="muted">Server</span>
+              <strong>
+                <span className={`dot ${health?.model_loaded ? 'ok' : 'warn'}`} />
+                {health ? (health.model_loaded ? 'Ready' : 'Model loading') : '—'}
+              </strong>
+            </div>
+
+            <div className="card tile camera-tile">
+              <span className="muted">Camera</span>
+              <strong>
+                <span className={`dot ${device?.paused ? 'warn' : 'ok'}`} />
+                {device ? (device.paused ? 'Paused' : 'Active') : '—'}
+              </strong>
+              {device && (
+                <button className={device.paused ? 'primary' : ''} onClick={toggleCamera} disabled={switching}>
+                  {switching ? '…' : device.paused ? 'Resume' : 'Pause'}
+                </button>
+              )}
+              {device?.paused && <small className="muted">Frames are ignored. The camera checks every 30 s whether it was resumed.</small>}
+            </div>
+
+            <Link to="/people" className="card tile tile-link">
+              <span className="muted">Enrolled people</span>
+              <strong>{stats?.people ?? '—'}</strong>
+            </Link>
+
+            <Link to={`/events?from=${localDate()}`} className="card tile tile-link">
+              <span className="muted">Attempts today</span>
+              <strong>{stats?.total ?? '—'}</strong>
+              {stats && stats.total > 0 && (
+                <small>
+                  <span className="text-ok">{stats.granted} granted</span> · <span className="text-bad">{stats.denied} denied</span>
+                </small>
+              )}
+            </Link>
+          </div>
+
+          <div className="section-header">
+            <h2>Recent events</h2>
+            <Link to="/events">Open access log →</Link>
+          </div>
+
+          {recent === null ? null : recent.length === 0 ? (
+            <div className="card empty">
+              <p>No events yet.</p>
+            </div>
+          ) : (
+            <div className="card table-card">
+              <table>
+                <tbody>
+                  {recent.map((e) => (
+                    <tr key={e.id}>
+                      <td className="frame-cell">
+                        <FrameThumb event={e} onOpen={() => setViewing(e)} />
+                      </td>
+                      <td>{new Date(e.time).toLocaleString()}</td>
+                      <td>{e.person ?? <span className="muted">{e.granted ? 'Deleted person' : 'Unknown'}</span>}</td>
+                      <td>
+                        <span className={`badge ${e.granted ? 'ok' : 'bad'}`}>{e.granted ? 'Granted' : 'Denied'}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
 
       {viewing && <FrameViewer event={viewing} onClose={() => setViewing(null)} />}

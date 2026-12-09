@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { listEvents, listPeople, type AccessEvent, type EventFilters, type Person } from '../api'
 import FrameViewer, { FrameThumb } from '../components/FrameViewer'
+import Loader from '../components/Loader'
 import BackButton from '../components/BackButton'
 
 const PAGE_SIZES = [10, 25, 50, 100]
@@ -131,7 +132,7 @@ export default function Events() {
       {error && <p className="error" role="alert">{error}</p>}
 
       {data === null ? (
-        <p className="muted">Loading…</p>
+        <Loader />
       ) : data.items.length === 0 ? (
         <div className="card empty">
           {page > 1 && data.total > 0 ? (

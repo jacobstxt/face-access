@@ -52,11 +52,6 @@ h1 {
   margin: 0;
 }
 
-.center {
-  text-align: center;
-  margin-top: 4rem;
-}
-
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -594,4 +589,33 @@ select {
 .back-button:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--border);
+}
+
+.loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 12rem;
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
 }
