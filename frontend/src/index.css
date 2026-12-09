@@ -386,3 +386,127 @@ tbody tr:last-child td {
   font-size: 1.6rem;
   line-height: 1;
 }
+
+select {
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.live {
+  font-size: 0.85rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.filters-reset {
+  align-self: flex-end;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.badge.ok {
+  background: rgb(22 163 74 / 0.15);
+  color: #16a34a;
+}
+
+.badge.bad {
+  background: rgb(220 38 38 / 0.15);
+  color: var(--danger);
+}
+
+.frame-cell {
+  width: 80px;
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+
+.frame-thumb {
+  display: block;
+  width: 64px;
+  height: 48px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.frame-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.frame-missing {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 48px;
+  border-radius: 6px;
+  border: 1px dashed var(--border);
+  color: var(--muted);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.pager > .muted {
+  margin-right: auto;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgb(0 0 0 / 0.7);
+}
+
+.viewer {
+  margin: 0;
+  max-width: min(900px, 100%);
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.viewer img {
+  display: block;
+  width: 100%;
+  max-height: 75vh;
+  object-fit: contain;
+  background: #000;
+}
+
+.viewer figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.viewer figcaption button {
+  margin-left: auto;
+}

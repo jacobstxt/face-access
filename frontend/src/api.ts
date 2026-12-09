@@ -68,3 +68,33 @@ export function addPhotos(personId: number, photos: File[]) {
 export function deletePerson(personId: number) {
   return api(`/api/people/${personId}`, { method: 'DELETE' })
 }
+
+export type AccessEvent = {
+  id: number
+  time: string
+  granted: boolean
+  person_id: number | null
+  person: string | null
+  distance: number | null
+  det_score: number
+  has_frame: boolean
+}
+
+export type EventFilters = {
+  granted?: boolean
+  person_id?: number
+  since?: string
+  until?: string
+}
+
+export function listEvents(filters: EventFilters, limit: number, offset: number) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+  return api<{ total: number; items: AccessEvent[] }>(`/api/events?${params}`)
+}
+
+export function eventFrameUrl(eventId: number) {
+  return `/api/events/${eventId}/frame`
+}

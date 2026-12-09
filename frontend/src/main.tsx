@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
+import Events from './pages/Events'
 import Login from './pages/Login'
 import People from './pages/People'
 import './index.css'
@@ -17,6 +18,7 @@ createRoot(document.getElementById('root')!).render(
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="people" element={<People />} />
+            <Route path="events" element={<Events />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
