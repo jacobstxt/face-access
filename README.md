@@ -97,10 +97,21 @@ Admin endpoints require a session: `POST /api/auth/login` sets an HttpOnly cooki
 | `POST` | `/api/people/{id}/photos` | Admin | Add 1–5 more photos to an existing person |
 | `GET` | `/api/people` | Admin | List people |
 | `DELETE` | `/api/people/{id}` | Admin | Delete a person |
-| `GET` | `/api/events?limit=50` | Admin | Access log |
+| `GET` | `/api/events` | Admin | Access log, newest first → `{"total", "items"}` (filters below) |
+| `GET` | `/api/events/{id}/frame` | Admin | JPEG frame saved for the event; `404` if it was deleted |
 | `POST` | `/api/device/pause` | Admin | Pause the camera (frames are ignored) |
 | `POST` | `/api/device/resume` | Admin | Resume the camera |
-| `GET` | `/api/device` | `X-Device-Key` | Pause state, polled by the camera while paused |
+| `GET` | `/api/device` | `X-Device-Key` or Admin | Pause state; polled by the camera while paused |
+
+`GET /api/events` query parameters, all optional:
+
+| Parameter | Description |
+|-----------|-------------|
+| `limit` | Page size, 1–500 (default 50) |
+| `offset` | Number of events to skip (default 0) |
+| `granted` | `true` or `false` |
+| `person_id` | Events of one person |
+| `since`, `until` | ISO 8601 time range, e.g. `2026-12-01T00:00:00Z`; `until` is exclusive |
 
 Enrollment example (the cookie jar keeps the session between calls):
 ```sh

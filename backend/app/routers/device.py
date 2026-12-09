@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends
 
 from ..config import PAUSE_FLAG
-from ..deps import require_admin, require_device
+from ..deps import require_admin, require_device_or_admin
 
 router = APIRouter(prefix="/api/device", tags=["device"])
 
 
-@router.get("", dependencies=[Depends(require_device)])
+@router.get("", dependencies=[Depends(require_device_or_admin)])
 def device_state():
     return {"paused": PAUSE_FLAG.exists()}
 

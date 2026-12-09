@@ -23,6 +23,13 @@ def require_admin(request: Request) -> Admin:
     raise HTTPException(status_code=401, detail="Not authenticated")
 
 
+def require_device_or_admin(request: Request, x_device_key: str | None = Header(None)) -> None:
+    if x_device_key is not None:
+        require_device(x_device_key)
+    else:
+        require_admin(request)
+
+
 def get_recognizer(request: Request) -> FaceRecognizer:
     # Модель створюється один раз у lifespan і живе в app.state
     return request.app.state.recognizer
