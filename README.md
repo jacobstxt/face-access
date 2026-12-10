@@ -27,16 +27,11 @@ Browser ──► nginx (admin app, :8080) ──/api──┘
 
 ## Running
 
-1. Create `.env` in the repo root:
-   ```env
-   POSTGRES_USER=face
-   POSTGRES_PASSWORD=change-me
-   POSTGRES_DB=face_access
-   DEVICE_KEY=change-me      # camera key
-   SESSION_SECRET=change-me  # signs the admin session cookie
-   MATCH_THRESHOLD=0.55      # max cosine distance for a match
+1. Create `.env` from the template and replace every `change-me`:
+   ```sh
+   cp .env.example .env
    ```
-   Generate secrets with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+   Generate secrets with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. `MATCH_THRESHOLD` (default `0.55`) is the max cosine distance for a match; `MIN_DET_SCORE` (default `0.6`) is the min face detection score.
 2. Start:
    ```sh
    docker compose up -d --build
@@ -150,14 +145,7 @@ curl -b cookies.txt -X POST http://localhost:8000/api/people \
 ## Firmware
 
 1. Arduino IDE + ESP32 core, board **AI Thinker ESP32-CAM**.
-2. Create `firmware/face_access_cam/secrets.h`:
-   ```cpp
-   #pragma once
-   #define WIFI_SSID     "..."
-   #define WIFI_PASSWORD "..."
-   #define SERVER_URL    "http://<server-ip>:8000/api/frame"
-   #define DEVICE_KEY    "..."   // same as in .env
-   ```
+2. Create `firmware/face_access_cam/secrets.h` from `secrets.h.example` and fill in the Wi-Fi network, the server address (`http://<server-ip>:8000/api/frame`) and the same `DEVICE_KEY` as in `.env`.
 3. Flash. The camera sends a frame every 5 s and prints the server's decision to the serial monitor (115200 baud). While paused by the server, it stops sending frames and checks every 30 s whether it has been resumed.
 
 ## How recognition works
