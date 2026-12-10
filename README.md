@@ -158,7 +158,7 @@ curl -b cookies.txt -X POST http://localhost:8000/api/people \
    #define SERVER_URL    "http://<server-ip>:8000/api/frame"
    #define DEVICE_KEY    "..."   // same as in .env
    ```
-3. Flash. The camera sends a frame every 5 s. While paused by the server, it stops sending frames and checks every 30 s whether it has been resumed.
+3. Flash. The camera sends a frame every 5 s and prints the server's decision to the serial monitor (115200 baud). While paused by the server, it stops sending frames and checks every 30 s whether it has been resumed.
 
 ## How recognition works
 

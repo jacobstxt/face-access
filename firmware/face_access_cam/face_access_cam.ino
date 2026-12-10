@@ -10,12 +10,6 @@ const uint32_t PAUSE_POLL_MS = 30000;       // як часто питати се
 const uint32_t WIFI_TIMEOUT_MS = 20000;     // не підключились за цей час -> перезавантаження
 const int SEND_ATTEMPTS = 3;                // спроб відправити кадр при збої мережі
 
-// Індикатор доступу: червоний LED на звороті AI-Thinker, вмикається LOW.
-// Пізніше сюди можна під'єднати реле замка.
-const int ACCESS_LED_PIN = 33;
-const bool ACCESS_LED_ON = LOW;
-const uint32_t GRANTED_MS = 3000;  // скільки світиться при дозволі
-
 bool paused = false;  // сервер поставив камеру на паузу
 
 bool initCamera() {
@@ -87,29 +81,6 @@ void connectWiFi() {
                 WiFi.localIP().toString().c_str(), WiFi.RSSI());
 }
 
-void setAccessLed(bool on) {
-  digitalWrite(ACCESS_LED_PIN, on ? ACCESS_LED_ON : !ACCESS_LED_ON);
-}
-
-// Доступ дозволено: LED горить GRANTED_MS
-void signalGranted() {
-  Serial.println("ACCESS GRANTED");
-  setAccessLed(true);
-  delay(GRANTED_MS);
-  setAccessLed(false);
-}
-
-// Доступ заборонено: три короткі блимання
-void signalDenied() {
-  Serial.println("ACCESS DENIED");
-  for (int i = 0; i < 3; i++) {
-    setAccessLed(true);
-    delay(150);
-    setAccessLed(false);
-    delay(150);
-  }
-}
-
 bool sendFrame() {
   camera_fb_t *fb = esp_camera_fb_get();
   if (!fb) {
@@ -144,11 +115,6 @@ bool sendFrame() {
     paused = true;
     Serial.println("Paused by server");
   }
-  if (code == 200 && body.indexOf("\"status\":\"granted\"") >= 0) {
-    signalGranted();
-  } else if (code == 200 && body.indexOf("\"status\":\"denied\"") >= 0) {
-    signalDenied();
-  }
   return code == 200;
 }
 
@@ -176,9 +142,6 @@ void setup() {
   // 9 = ESP_RST_BROWNOUT: перезавантаження через просідання живлення
   esp_reset_reason_t reason = esp_reset_reason();
   Serial.printf("Reset reason: %d%s\n", reason, reason == ESP_RST_BROWNOUT ? " (BROWNOUT)" : "");
-
-  pinMode(ACCESS_LED_PIN, OUTPUT);
-  setAccessLed(false);
 
   if (!initCamera()) {
     delay(3000);
